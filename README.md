@@ -36,7 +36,9 @@ Open the link once yourself. On first load the app imports the existing Hong Kon
 Each person is asked for their name once per device. That name appears next to everything they change.
 
 ## Changing the code
-The page loads the bundled `app.js`. Edit `src/app.js`, then run `npm run build` (needs Node.js) to regenerate `app.js`, and commit both.
+The page loads the bundled `app.js`. Edit `src/app.js`, then run `npm run build` (needs Node.js) to regenerate `app.js`, and **always commit both**. (Until Dec 2026 only `app.js` was uploaded, so `src/app.js` fell behind; it was reconstructed from the published bundle on 11 Dec 2026.)
+
+When `firestore.rules` changes (for example when a new list such as the checklist is added), paste it into **Firestore → Rules** again and click **Publish**.
 When you change any file, bump `CACHE` in `sw.js` (e.g. `reisplan-v2`) so installed phones pick up the new version.
 
 ## Files
