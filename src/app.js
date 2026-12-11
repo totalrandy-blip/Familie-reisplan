@@ -841,10 +841,14 @@ function toggleCheck(c, done) {
   );
 }
 function moveIdeaToChecklist(n) {
-  let text = (n.title || "") + (n.note ? " (" + n.note + ")" : ""),
-    b = writeBatch(db);
+  let b = writeBatch(db);
   (b.set(doc(db, "checklist", newId()), {
-    text: text.trim().slice(0, 120),
+    text: String(n.title || "")
+      .trim()
+      .slice(0, 120),
+    note: String(n.note || "")
+      .trim()
+      .slice(0, 200),
     done: !1,
     order: Date.now(),
     at: serverTimestamp(),
@@ -891,7 +895,13 @@ function renderChecks() {
         "li",
         { class: "check" + (c.done ? " done" : "") },
         box,
-        el("div", null, el("div", { class: "check-text" }, c.text || ""), st),
+        el(
+          "div",
+          null,
+          el("div", { class: "check-text" }, c.text || ""),
+          c.note ? el("div", { class: "check-note" }, c.note) : null,
+          st,
+        ),
         x,
       )
     );
@@ -1026,7 +1036,6 @@ var AI_DAILY_LIMIT = 60,
 function systemPrompt() {
   let r = state.info || {},
     e = new Intl.DateTimeFormat("nl-NL", {
-      timeZone: "Asia/Hong_Kong",
       weekday: "long",
       year: "numeric",
       month: "2-digit",
@@ -1043,7 +1052,7 @@ function systemPrompt() {
       "Als iemand vraagt het plan te wijzigen, gebruik dan de functies. De app vraagt de gebruiker daarna om bevestiging, dus zeg niet dat het al gebeurd is; zeg kort wat je voorstelt.",
       "Tijden altijd als HH:MM (24 uur). Datums als JJJJ-MM-DD en alleen datums van deze reis. Gebruik voor wijzigen/verwijderen precies het id tussen [ ].",
       "",
-      "Huidige datum en tijd in Hongkong: " + e + ".",
+      "Huidige datum en tijd (op het apparaat van de gebruiker): " + e + ".",
       "Reis: " +
         (r.title || "") +
         " naar " +
@@ -1089,7 +1098,10 @@ function systemPrompt() {
     );
   }
   t.push("", "CHECKLIST (dingen om te regelen of in te pakken):");
-  for (let n of state.checks) t.push("  [" + n.id + "] " + (n.done ? "[x] " : "[ ] ") + (n.text || ""));
+  for (let n of state.checks)
+    t.push(
+      "  [" + n.id + "] " + (n.done ? "[x] " : "[ ] ") + (n.text || "") + (n.note ? " (" + n.note + ")" : ""),
+    );
   state.checks.length || t.push("  (leeg)");
   return t.filter((n) => n !== null).join(`
 `);
