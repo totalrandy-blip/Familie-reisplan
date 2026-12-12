@@ -1406,10 +1406,10 @@ async function ask(r) {
         ? /429|quota|RESOURCE_EXHAUSTED/i.test(s)
           ? "De gratis limiet van de assistent is voor nu bereikt. Probeer het later (of morgen) nog eens."
           : /deactivated|has not been used|is disabled|SERVICE_DISABLED|API_DISABLED/i.test(s)
-            ? "De assistent staat uit in Firebase (AI Logic). Laat het Randy weten."
+            ? "De assistent staat uit in Firebase (AI Logic). Laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
             : /app.?check|attestation|recaptcha|401|403/i.test(s)
-              ? "De assistent kon niet controleren dat dit de echte app is (App Check). Herlaad de pagina; blijft het, laat het Randy weten."
-              : "Er ging iets mis met de assistent. Probeer het nog eens."
+              ? "De assistent kon niet controleren dat dit de echte app is (App Check). Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
+              : "Er ging iets mis met de assistent. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 400)
         : "Je bent offline. De assistent werkt alleen met internet.",
     );
   } finally {
