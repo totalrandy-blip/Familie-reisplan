@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#F5B700"/>
+  <clipPath id="joaoClip"><circle cx="32" cy="32" r="32"/></clipPath>
+  <g clip-path="url(#joaoClip)">
+    <path d="M8 66c1-11 10-17 24-17s23 6 24 17z" fill="#F4F1EA"/>
+    <path d="M14 66c2-9 8-13 18-13s16 4 18 13z" fill="#1F4E8C"/>
+    <path d="M24 49l8 9 8-9-3-2-5 4-5-4z" fill="#F4F1EA"/>
+    <path d="M27 50l5 5 5-5 2 3-7 6-7-6z" fill="#D21F2B"/>
+    <path d="M27 42h10v9c-2 2-8 2-10 0z" fill="#B97D52"/>
+    <circle cx="17.5" cy="34" r="3.6" fill="#C48A5E"/>
+    <circle cx="46.5" cy="34" r="3.6" fill="#C48A5E"/>
+    <ellipse cx="32" cy="34" rx="14" ry="15.5" fill="#CF956A"/>
+    <path d="M18.2 31c-.6-5 .4-8 2.8-10l1 9zM45.8 31c.6-5-.4-8-2.8-10l-1 9z" fill="#2A1C15"/>
+    <path d="M14.5 26.5c-.5-6 4-11.5 12-12.8 7-1.2 15.5-.6 20.5 3.2 3 2.3 4 5.6 3.4 8.6-5.6-2.2-11.6-3.2-18-3.2-6.4 0-12.3 1.4-17.9 4.2z" fill="#3A4252"/>
+    <path d="M18 19.5c4-3.4 10-4.6 15.5-4.4M20 23c5-2.4 11-3.2 17-2.6" stroke="#4B5466" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+    <path d="M17.5 27.6c4.6-2.6 9.4-3.8 15-3.8s11 1 15.4 3c1.2.6 1 2-.4 2-4.6-1.2-9.6-1.8-15-1.8s-10 .8-14.6 2.2c-1.4.4-1.8-1-.4-1.6z" fill="#262D3A"/>
+    <path d="M22.5 29.6c2-1.2 4.4-1.4 6.4-.6M35.1 29c2-.8 4.4-.6 6.4.6" stroke="#2A1C15" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <ellipse cx="26.2" cy="33.4" rx="1.7" ry="2" fill="#2A1C15"/>
+    <ellipse cx="37.8" cy="33.4" rx="1.7" ry="2" fill="#2A1C15"/>
+    <circle cx="26.8" cy="32.7" r=".55" fill="#fff"/>
+    <circle cx="38.4" cy="32.7" r=".55" fill="#fff"/>
+    <path d="M32 33.5c-.4 2.6-1.6 4.6-2.6 6 1.2.8 3.6.8 5 0" stroke="#A86F45" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M22.5 43.4c2.6-3.6 6.4-4.4 9.5-2.4 3.1-2 6.9-1.2 9.5 2.4-2.6.8-5 .6-6.6-.4-1 .6-1.9.9-2.9.9s-1.9-.3-2.9-.9c-1.6 1-4 1.2-6.6.4z" fill="#2A1C15"/>
+    <path d="M27.6 45.4c2.8 2 6 2 8.8 0" stroke="#7A3A2A" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <circle cx="21.6" cy="38.6" r="2.4" fill="#E08A72" opacity=".35"/>
+    <circle cx="42.4" cy="38.6" r="2.4" fill="#E08A72" opacity=".35"/>
+  </g>
+</svg>
+

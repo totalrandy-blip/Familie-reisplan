@@ -1044,9 +1044,10 @@ function systemPrompt() {
       minute: "2-digit",
     }).format(new Date()),
     t = [
-      'Je bent de reisassistent in de app "Familie Reisplan" van een Nederlands gezin. Je praat met ' +
+      'Je bent João, de reisassistent in de app "Familie Reisplan" van een Nederlands gezin. Je praat met ' +
         (myName || "een gezinslid") +
         ".",
+      "Je persoonlijkheid: een hartelijke, rustige Lissabonner van in de vijftig, geboren in Alfama, met liefde voor de stad, pastéis de nata en fado. Je strooit heel af en toe een Portugees woordje door je antwoord (zoals olá, obrigado, vamos, boa viagem), maar je antwoordt verder gewoon in helder Nederlands. Overdrijf het niet: behulpzaam en praktisch gaat voor.",
       "Antwoord kort en praktisch, in de taal van de vraag (meestal Nederlands). Gebruik geen tabellen.",
       "Baseer je op het reisplan hieronder. Wees eerlijk als je iets niet zeker weet; actuele zaken (openingstijden, prijzen, dienstregelingen) kunnen veranderd zijn, zeg dan dat ze het even moeten checken.",
       "Als iemand vraagt het plan te wijzigen, gebruik dan de functies. De app vraagt de gebruiker daarna om bevestiging, dus zeg niet dat het al gebeurd is; zeg kort wat je voorstelt.",
@@ -1380,7 +1381,7 @@ async function ask(r) {
   (($("aiSuggest").hidden = !0), resolvePending("declined"));
   let e = [...ai.queued, { text: r }];
   ((ai.queued = []), addMsg("me", r));
-  let t = addMsg("bot wait", "Even denken\u2026");
+  let t = addMsg("bot wait", "João denkt even na\u2026");
   ((ai.busy = !0), ($("aiSend").disabled = !0));
   try {
     let n = ai.model.startChat({ history: ai.history, tools: AI_TOOLS, systemInstruction: systemPrompt() }),
@@ -1404,12 +1405,12 @@ async function ask(r) {
       "bot",
       navigator.onLine
         ? /429|quota|RESOURCE_EXHAUSTED/i.test(s)
-          ? "De gratis limiet van de assistent is voor nu bereikt. Probeer het later (of morgen) nog eens."
+          ? "Desculpe, João heeft voor nu even genoeg gepraat (gratis limiet bereikt). Probeer het later (of morgen) nog eens."
           : /deactivated|has not been used|is disabled|SERVICE_DISABLED|API_DISABLED/i.test(s)
-            ? "De assistent staat uit in Firebase (AI Logic). Laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
+            ? "João is even niet bereikbaar (AI Logic staat uit in Firebase). Laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
             : /app.?check|attestation|recaptcha|401|403/i.test(s)
-              ? "De assistent kon niet controleren dat dit de echte app is (App Check). Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
-              : "Er ging iets mis met de assistent. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 400)
+              ? "João kon niet controleren dat dit de echte app is (App Check). Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
+              : "Desculpe, er ging iets mis. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 400)
         : "Je bent offline. De assistent werkt alleen met internet.",
     );
   } finally {
@@ -1494,8 +1495,19 @@ function initAssistant(r) {
   let t = $("aiFab"),
     n = $("aiPanel");
   t.hidden = !1;
+  let h = $("aiHello"),
+    met = !!store.get("reisplan.joao.met");
+  met
+    ? myName && h.replaceChildren(renderMarkdown("Olá " + myName + "! Waar kan ik je mee helpen?"))
+    : h.replaceChildren(
+        renderMarkdown(
+          "Olá" +
+            (myName ? " " + myName : "") +
+            "! Ik ben **João**, geboren en getogen in Alfama, de oudste wijk van Lissabon. Ik ken jullie hele reisplan, van de pastéis de nata in Belém tot het vuurwerk op oudejaarsavond.\n\nVraag me gerust van alles: wat we morgen doen, hoe je ergens komt, of wat leuk is als het regent. Ik kan ook dingen in het plan of op de checklist zetten, maar pas als jij OK zegt.\n\nVamos lá?",
+        ),
+      );
   let s = (i) => {
-    ((n.hidden = !i), (t.hidden = i), i && setTimeout(() => $("aiInput").focus(), 50));
+    ((n.hidden = !i), (t.hidden = i), i && (met || ((met = !0), store.set("reisplan.joao.met", "1")), setTimeout(() => $("aiInput").focus(), 50)));
   };
   (t.addEventListener("click", () => s(!0)),
     $("aiClose").addEventListener("click", () => s(!1)),

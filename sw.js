@@ -1,9 +1,9 @@
 // Service worker: keeps the app shell available offline.
 // Network first (always fresh when online), cached copy when offline.
 // Trip data itself is cached by Firestore's own offline storage.
-const CACHE = 'reisplan-v16';
+const CACHE = 'reisplan-v17';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/joao.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting()));

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Familie Reisplan</title>
 <meta name="description" content="Ons gezamenlijke reisplan: dag voor dag en een wensenlijst.">
-<meta name="theme-color" content="#1F6F96">
+<meta name="theme-color" content="#006B3F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reisplan">
@@ -18,18 +18,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#F3F6F5; --surface:#FFFFFF; --ink:#13343B; --muted:#55707A; --line:#D7E2E0;
-  --sea:#1F6F96; --sea-ink:#FFFFFF; --sun:#F2C14E; --sun-soft:#FCEFC8; --vote:#D9486B; --fresh:#1F7A4D;
+  --bg:#F7F4EC; --surface:#FFFFFF; --ink:#1E2B24; --muted:#5E6B63; --line:#E3DDCC;
+  --sea:#006B3F; --sea-ink:#FFFFFF; --sun:#F5B700; --sun-soft:#FFF1C2; --vote:#D21F2B; --fresh:#0B7A47;
+  --pt-green:#006B3F; --pt-red:#D21F2B; --pt-gold:#F5B700; --azul:#1F4E8C;
   --display:'Bricolage Grotesque','Trebuchet MS',sans-serif;
   --body:'Figtree','Segoe UI',system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F1E22; --surface:#16292E; --ink:#E6F0EF; --muted:#9BB3B8; --line:#2A4248;
-  --sea:#5BB3DB; --sea-ink:#0F1E22; --sun:#F2C14E; --sun-soft:#3A3420; --vote:#F07792; --fresh:#6FD39E; color-scheme:dark}}
+  --bg:#141A16; --surface:#1C2520; --ink:#EDEFE8; --muted:#A3AFA6; --line:#33403A;
+  --sea:#4CC38A; --sea-ink:#0E1511; --sun:#F5C542; --sun-soft:#3A331C; --vote:#FF6B6B; --fresh:#6FD39E;
+  --pt-green:#2FA86E; --pt-red:#E5484D; --pt-gold:#F5C542; --azul:#7FA7DD; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0F1E22; --surface:#16292E; --ink:#E6F0EF; --muted:#9BB3B8; --line:#2A4248;
-  --sea:#5BB3DB; --sea-ink:#0F1E22; --sun:#F2C14E; --sun-soft:#3A3420; --vote:#F07792; --fresh:#6FD39E; color-scheme:dark}
+  --bg:#141A16; --surface:#1C2520; --ink:#EDEFE8; --muted:#A3AFA6; --line:#33403A;
+  --sea:#4CC38A; --sea-ink:#0E1511; --sun:#F5C542; --sun-soft:#3A331C; --vote:#FF6B6B; --fresh:#6FD39E;
+  --pt-green:#2FA86E; --pt-red:#E5484D; --pt-gold:#F5C542; --azul:#7FA7DD; color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
@@ -55,14 +58,16 @@ input:disabled,textarea:disabled{opacity:.7}
 .stamp.fresh::before{content:'● ';font-size:9px;vertical-align:1px}
 
 /* ticket header */
-.ticket{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;overflow:hidden}
-.ticket-main{padding:26px 28px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ticket{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;overflow:hidden}
+.ticket::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,var(--pt-green) 0 40%,var(--pt-gold) 40% 41.5%,var(--pt-red) 41.5%);z-index:1}
+.ticket-main{padding:30px 28px 26px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .topline{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sea)}
 .whoami{background:none;border:0;padding:0;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .ticket h1{font-size:clamp(32px,5vw,52px);line-height:1.02;font-weight:800}
 .route{font-size:18px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-.stub{border-left:2px dashed var(--line);padding:26px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:var(--sun-soft);min-width:170px;text-align:center}
+.stub{border-left:2px dashed var(--line);padding:26px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%231F4E8C' stroke-width='1.4' opacity='.16'%3E%3Crect x='.8' y='.8' width='46.4' height='46.4'/%3E%3Ccircle cx='24' cy='24' r='7'/%3E%3Cpath d='M24 4c4 6 4 10 0 13c-4-3-4-7 0-13zM24 44c4-6 4-10 0-13c-4 3-4 7 0 13zM4 24c6-4 10-4 13 0c-3 4-7 4-13 0zM44 24c-6-4-10-4-13 0c3 4 7 4 13 0z'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M40 0a8 8 0 0 0 8 8M48 40a8 8 0 0 0-8 8M8 48a8 8 0 0 0-8-8'/%3E%3C/g%3E%3C/svg%3E") center/48px 48px,var(--sun-soft);min-width:170px;text-align:center}
+.stub .num{color:var(--pt-red)}
 .stub .num{font-family:var(--display);font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .stub .lbl{font-size:13px;font-weight:700;color:var(--muted)}
 .ticket-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
@@ -75,7 +80,8 @@ input:disabled,textarea:disabled{opacity:.7}
 /* columns */
 .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;margin-top:28px;align-items:start}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
-.sec-head h2{font-size:26px;font-weight:800}
+.sec-head h2{font-size:26px;font-weight:800;position:relative;padding-bottom:6px}
+.sec-head h2::after{content:'';position:absolute;left:0;bottom:0;width:44px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pt-green) 0 45%,var(--pt-red) 45%)}
 .count{font-size:14px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 
 .days{display:flex;flex-direction:column;gap:12px}
@@ -172,13 +178,21 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 dialog .row{display:flex;gap:10px;justify-content:flex-end}
 
 /* AI assistant */
-.ai-fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 18px;background:var(--sea);color:var(--sea-ink);font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(10,40,50,.25)}
+.ai-fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:13px 18px 13px 14px;background:var(--sea);color:var(--sea-ink);font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(10,40,50,.25)}
 .ai-fab svg{width:18px;height:18px}
 .ai-panel{position:fixed;right:16px;bottom:16px;z-index:31;width:min(420px,calc(100vw - 32px));height:min(620px,calc(100dvh - 32px));background:var(--surface);border:1.5px solid var(--line);border-radius:18px;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(10,40,50,.25);overflow:hidden}
 .ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1.5px solid var(--line)}
 .ai-head h2{font-size:20px;font-weight:800}
+.ai-who{display:flex;align-items:center;gap:12px;min-width:0}
+.joao{flex:none;display:block;border-radius:50%}
+.ai-head .joao{width:48px;height:48px;box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--pt-green)}
+.ai-fab .joao{width:30px;height:30px;margin:-6px 0 -6px -8px;box-shadow:0 0 0 2px var(--sea-ink)}
+.ai-head{background:linear-gradient(90deg,var(--surface) 62%,transparent 92%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%231F4E8C' stroke-width='1.4' opacity='.16'%3E%3Crect x='.8' y='.8' width='46.4' height='46.4'/%3E%3Ccircle cx='24' cy='24' r='7'/%3E%3Cpath d='M24 4c4 6 4 10 0 13c-4-3-4-7 0-13zM24 44c4-6 4-10 0-13c-4 3-4 7 0 13zM4 24c6-4 10-4 13 0c-3 4-7 4-13 0zM44 24c-6-4-10-4-13 0c3 4 7 4 13 0z'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M40 0a8 8 0 0 0 8 8M48 40a8 8 0 0 0-8 8M8 48a8 8 0 0 0-8-8'/%3E%3C/g%3E%3C/svg%3E") right center/48px 48px,var(--surface);position:relative}
+.ai-head::after{content:'';position:absolute;left:0;right:0;bottom:-1.5px;height:4px;background:linear-gradient(90deg,var(--pt-green) 0 40%,var(--pt-red) 40%)}
+.ai-log .msg.bot:not(.prop-wrap){position:relative;margin-left:36px;max-width:calc(88% - 36px)}
+.ai-log .msg.bot:not(.prop-wrap)::before{content:'';position:absolute;left:-36px;bottom:0;width:28px;height:28px;border-radius:50%;background:url(icons/joao.svg) center/cover}
 .ai-head .hint{font-size:12px}
-.ai-x{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:20px;line-height:1;color:var(--muted)}
+.ai-x{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:20px;line-height:1;color:var(--muted)}
 .ai-log{flex:1;overflow-y:auto;padding:14px 14px 4px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .msg p{margin:0 0 6px}.msg p:last-child{margin:0}
@@ -300,14 +314,14 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end}
 </div>
 
 <div class="netpill" id="netpill" hidden></div>
-<button class="ai-fab" id="aiFab" type="button" hidden aria-controls="aiPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="currentColor"/></svg>Vraag de reisassistent</button>
+<button class="ai-fab" id="aiFab" type="button" hidden aria-controls="aiPanel"><img class="joao" src="icons/joao.svg" alt="">Vraag het João</button>
 <section class="ai-panel" id="aiPanel" hidden aria-labelledby="aiH">
   <div class="ai-head">
-    <div><h2 id="aiH">Reisassistent</h2><div class="hint">Kent het hele plan · wijzigt pas na jouw OK</div></div>
+    <div class="ai-who"><img class="joao" src="icons/joao.svg" alt=""><div><h2 id="aiH">João</h2><div class="hint">Jullie gids in Lissabon · wijzigt pas na jouw OK</div></div></div>
     <button class="ai-x" id="aiClose" type="button" aria-label="Sluiten">×</button>
   </div>
   <div class="ai-log" id="aiLog" aria-live="polite">
-    <div class="msg bot"><p>Hoi! Vraag me iets over de reis, of laat me iets in het plan zetten.</p></div>
+    <div class="msg bot" id="aiHello"><p>Olá! Vraag me iets over de reis, of laat me iets in het plan zetten.</p></div>
   </div>
   <div class="ai-suggest" id="aiSuggest">
     <button type="button">Wat doen we morgen?</button>
@@ -316,7 +330,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end}
     <button type="button">Zet dinsdag om 19:00 'diner bij het hotel' erin</button>
   </div>
   <form class="ai-form" id="aiForm">
-    <input id="aiInput" maxlength="500" autocomplete="off" placeholder="Stel een vraag…" aria-label="Vraag aan de reisassistent">
+    <input id="aiInput" maxlength="500" autocomplete="off" placeholder="Stel een vraag…" aria-label="Vraag aan João">
     <button class="btn" type="submit" id="aiSend">Stuur</button>
   </form>
 </section>
