@@ -1372,6 +1372,7 @@ function resolvePending(r) {
       })),
     ));
 }
+var NET_ERR = /Load failed|Failed to fetch|NetworkError|network error|ERR_|timed? ?out/i;
 async function ask(r) {
   if (ai.busy || !ai.model || ((r = r.trim()), !r)) return;
   if (aiCount() >= AI_DAILY_LIMIT) {
@@ -1384,8 +1385,18 @@ async function ask(r) {
   let t = addMsg("bot wait", "João denkt even na\u2026");
   ((ai.busy = !0), ($("aiSend").disabled = !0));
   try {
-    let n = ai.model.startChat({ history: ai.history, tools: AI_TOOLS, systemInstruction: systemPrompt() }),
-      s = await n.sendMessage(e);
+    let n, s;
+    for (let tries = 0; ; tries++) {
+      n = ai.model.startChat({ history: ai.history, tools: AI_TOOLS, systemInstruction: systemPrompt() });
+      try {
+        s = await n.sendMessage(e);
+        break;
+      } catch (err) {
+        // Network hiccup (e.g. Safari "Load failed"): wait a moment and try once more.
+        if (tries >= 1 || !NET_ERR.test(String((err && err.message) || ""))) throw err;
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
+    }
     ((ai.history = await n.getHistory()), aiCount(!0));
     let i = s.response,
       o = "";
@@ -1404,7 +1415,9 @@ async function ask(r) {
     addMsg(
       "bot",
       navigator.onLine
-        ? /429|quota|RESOURCE_EXHAUSTED/i.test(s)
+        ? NET_ERR.test(s)
+          ? "Desculpe, de verbinding viel weg voordat ik kon antwoorden. Probeer het nog eens; blijft het, kijk dan of je goed internet hebt (wifi of 4G).\n\nTechnisch: " + s.slice(0, 400)
+          : /429|quota|RESOURCE_EXHAUSTED/i.test(s)
           ? "Desculpe, João heeft voor nu even genoeg gepraat (gratis limiet bereikt). Probeer het later (of morgen) nog eens."
           : /deactivated|has not been used|is disabled|SERVICE_DISABLED|API_DISABLED/i.test(s)
             ? "João is even niet bereikbaar (AI Logic staat uit in Firebase). Laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
