@@ -11,6 +11,7 @@ window.FIREBASE_CONFIG = {
 
 // Reisassistent (Gemini via Firebase AI Logic). Laat recaptchaKey op PLAK staan om de assistent uit te zetten.
 window.AI_SETTINGS = {
-  recaptchaKey: "6LeVqkUuAAAAAODsF8NhpL5U9ntoB4fEnRfSkJG9",
+  // João staat uit (12 dec 2026). Terugzetten: vervang PLAK door 6LeVqkUuAAAAAODsF8NhpL5U9ntoB4fEnRfSkJG9
+  recaptchaKey: "PLAK",
   model: "gemini-3.8-flash"
 };
