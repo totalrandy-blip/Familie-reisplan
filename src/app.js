@@ -1,5 +1,6 @@
 // Familie Reisplan — shared trip planner backed by Firebase Firestore, with an AI travel assistant
-// (Gemini via Firebase AI Logic, protected by App Check).
+// "João" (Claude, reached through our own Cloudflare Worker in worker/joao-worker.js, which holds the
+// API key and checks Firebase Auth + App Check).
 // Source file; bundled into ../app.js with `npm run build` (build.sh).
 //
 // Note: this file was reconstructed on 2026-12-11 from the published app.js, because the source
@@ -27,8 +28,7 @@ import {
   Timestamp,
   connectFirestoreEmulator,
 } from "firebase/firestore";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "firebase/ai";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from "firebase/app-check";
 
 var $ = (r) => document.getElementById(r),
   DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"],
@@ -1027,7 +1027,7 @@ renderTrip();
 renderDays();
 setDisabled(!0);
 var AI_DAILY_LIMIT = 60,
-  ai = { model: null, history: [], pending: null, queued: [], busy: !1 },
+  ai = { url: "", appCheck: null, auth: null, history: [], pending: null, queued: [], busy: !1 },
   dayLabel = (r) => {
     let e = parse(r);
     return DAYS[e.getUTCDay()] + " " + short(e);
@@ -1053,7 +1053,6 @@ function systemPrompt() {
       "Als iemand vraagt het plan te wijzigen, gebruik dan de functies. De app vraagt de gebruiker daarna om bevestiging, dus zeg niet dat het al gebeurd is; zeg kort wat je voorstelt.",
       "Tijden altijd als HH:MM (24 uur). Datums als JJJJ-MM-DD en alleen datums van deze reis. Gebruik voor wijzigen/verwijderen precies het id tussen [ ].",
       "",
-      "Huidige datum en tijd (op het apparaat van de gebruiker): " + e + ".",
       "Reis: " +
         (r.title || "") +
         " naar " +
@@ -1104,89 +1103,72 @@ function systemPrompt() {
       "  [" + n.id + "] " + (n.done ? "[x] " : "[ ] ") + (n.text || "") + (n.note ? " (" + n.note + ")" : ""),
     );
   state.checks.length || t.push("  (leeg)");
+  t.push("", "Huidige datum en tijd (op het apparaat van de gebruiker): " + e + ".");
   return t.filter((n) => n !== null).join(`
 `);
 }
-var AI_TOOLS = [
-  {
-    functionDeclarations: [
+var tool = (name, description, properties, required) => ({
+    name,
+    description,
+    input_schema: { type: "object", properties, required },
+  }),
+  str = (description) => ({ type: "string", description }),
+  AI_TOOLS = [
+    tool(
+      "add_activity",
+      "Voeg een activiteit toe aan een dag van de reis.",
       {
-        name: "add_activity",
-        description: "Voeg een activiteit toe aan een dag van de reis.",
-        parameters: Schema.object({
-          properties: {
-            date: Schema.string({ description: "Datum JJJJ-MM-DD, een dag van de reis" }),
-            time: Schema.string({ description: "Tijd HH:MM, of leeg als er geen tijd is" }),
-            text: Schema.string({ description: "Omschrijving van de activiteit" }),
-          },
-          optionalProperties: ["time"],
-        }),
+        date: str("Datum JJJJ-MM-DD, een dag van de reis"),
+        time: str("Tijd HH:MM, of leeg als er geen tijd is"),
+        text: str("Omschrijving van de activiteit"),
       },
+      ["date", "text"],
+    ),
+    tool(
+      "update_activity",
+      "Wijzig de tijd en/of tekst van een bestaande activiteit.",
       {
-        name: "update_activity",
-        description: "Wijzig de tijd en/of tekst van een bestaande activiteit.",
-        parameters: Schema.object({
-          properties: {
-            date: Schema.string({ description: "Datum JJJJ-MM-DD van de dag" }),
-            id: Schema.string({ description: "Het id van de activiteit, zoals tussen [ ] in het plan" }),
-            time: Schema.string({ description: "Nieuwe tijd HH:MM" }),
-            text: Schema.string({ description: "Nieuwe tekst" }),
-          },
-          optionalProperties: ["time", "text"],
-        }),
+        date: str("Datum JJJJ-MM-DD van de dag"),
+        id: str("Het id van de activiteit, zoals tussen [ ] in het plan"),
+        time: str("Nieuwe tijd HH:MM"),
+        text: str("Nieuwe tekst"),
       },
+      ["date", "id"],
+    ),
+    tool(
+      "delete_activity",
+      "Verwijder een activiteit.",
+      { date: str("Datum JJJJ-MM-DD van de dag"), id: str("Het id van de activiteit") },
+      ["date", "id"],
+    ),
+    tool(
+      "set_day_title",
+      "Verander het thema (de titel) van een dag.",
+      { date: str("Datum JJJJ-MM-DD van de dag"), title: str("Nieuw thema") },
+      ["date", "title"],
+    ),
+    tool(
+      "add_checklist_item",
+      "Zet een punt op de checklist (iets dat geregeld of ingepakt moet worden, zoals paspoorten of een adapter). Gebruik dit, niet de wensenlijst, voor taken en inpaklijstjes.",
+      { text: str("Het punt, kort") },
+      ["text"],
+    ),
+    tool(
+      "check_item",
+      "Vink een punt op de checklist af, of zet het terug op niet-klaar.",
       {
-        name: "delete_activity",
-        description: "Verwijder een activiteit.",
-        parameters: Schema.object({
-          properties: {
-            date: Schema.string({ description: "Datum JJJJ-MM-DD van de dag" }),
-            id: Schema.string({ description: "Het id van de activiteit" }),
-          },
-        }),
+        id: str("Het id van het punt, zoals tussen [ ] op de checklist"),
+        done: { type: "boolean", description: "true = klaar, false = nog niet klaar" },
       },
-      {
-        name: "set_day_title",
-        description: "Verander het thema (de titel) van een dag.",
-        parameters: Schema.object({
-          properties: {
-            date: Schema.string({ description: "Datum JJJJ-MM-DD van de dag" }),
-            title: Schema.string({ description: "Nieuw thema" }),
-          },
-        }),
-      },
-      {
-        name: "add_checklist_item",
-        description:
-          "Zet een punt op de checklist (iets dat geregeld of ingepakt moet worden, zoals paspoorten of een adapter). Gebruik dit, niet de wensenlijst, voor taken en inpaklijstjes.",
-        parameters: Schema.object({
-          properties: { text: Schema.string({ description: "Het punt, kort" }) },
-        }),
-      },
-      {
-        name: "check_item",
-        description: "Vink een punt op de checklist af, of zet het terug op niet-klaar.",
-        parameters: Schema.object({
-          properties: {
-            id: Schema.string({ description: "Het id van het punt, zoals tussen [ ] op de checklist" }),
-            done: Schema.boolean({ description: "true = klaar, false = nog niet klaar" }),
-          },
-        }),
-      },
-      {
-        name: "add_wish",
-        description: "Zet een idee op de wensenlijst.",
-        parameters: Schema.object({
-          properties: {
-            title: Schema.string({ description: "Het idee" }),
-            note: Schema.string({ description: "Korte toelichting" }),
-          },
-          optionalProperties: ["note"],
-        }),
-      },
-    ],
-  },
-];
+      ["id", "done"],
+    ),
+    tool(
+      "add_wish",
+      "Zet een idee op de wensenlijst.",
+      { title: str("Het idee"), note: str("Korte toelichting") },
+      ["title"],
+    ),
+  ];
 function planCall(r) {
   let e = r.args || {},
     t = tripIsos(),
@@ -1360,71 +1342,94 @@ function resolvePending(r) {
     (e.card.querySelector(".prop-state").textContent = r === "applied" ? "Toegepast" : "Niet toegepast"),
     ai.queued.push(
       ...e.calls.map((t) => ({
-        functionResponse: {
-          name: t.name,
-          response: {
-            result:
-              r === "applied"
-                ? "Door de gebruiker bevestigd en toegepast."
-                : "Niet toegepast: de gebruiker heeft dit niet bevestigd.",
-          },
-        },
+        type: "tool_result",
+        tool_use_id: t.id,
+        content:
+          r === "applied"
+            ? "Door de gebruiker bevestigd en toegepast."
+            : "Niet toegepast: de gebruiker heeft dit niet bevestigd.",
       })),
     ));
 }
 var NET_ERR = /Load failed|Failed to fetch|NetworkError|network error|ERR_|timed? ?out/i;
+async function callClaude(messages) {
+  let [idToken, check] = await Promise.all([
+      ai.auth.currentUser ? ai.auth.currentUser.getIdToken() : Promise.reject(new Error("niet ingelogd")),
+      getToken(ai.appCheck, !1),
+    ]),
+    res = await fetch(ai.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + idToken,
+        "X-Firebase-AppCheck": check.token,
+      },
+      body: JSON.stringify({ system: systemPrompt(), messages, tools: AI_TOOLS }),
+    }),
+    data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let err = new Error((data && data.error) || "HTTP " + res.status);
+    throw ((err.status = res.status), err);
+  }
+  return data;
+}
 async function ask(r) {
-  if (ai.busy || !ai.model || ((r = r.trim()), !r)) return;
+  if (ai.busy || !ai.url || ((r = r.trim()), !r)) return;
   if (aiCount() >= AI_DAILY_LIMIT) {
     addMsg("bot", "Je hebt vandaag het maximale aantal vragen gesteld op dit apparaat. Morgen kan het weer.");
     return;
   }
   (($("aiSuggest").hidden = !0), resolvePending("declined"));
-  let e = [...ai.queued, { text: r }];
+  let e = [...ai.queued, { type: "text", text: r }];
   ((ai.queued = []), addMsg("me", r));
   let t = addMsg("bot wait", "João denkt even na\u2026");
   ((ai.busy = !0), ($("aiSend").disabled = !0));
   try {
-    let n, s;
+    let msgs = [...ai.history, { role: "user", content: e }],
+      s;
     for (let tries = 0; ; tries++) {
-      n = ai.model.startChat({ history: ai.history, tools: AI_TOOLS, systemInstruction: systemPrompt() });
       try {
-        s = await n.sendMessage(e);
+        s = await callClaude(msgs);
         break;
       } catch (err) {
         // Network hiccup (e.g. Safari "Load failed"): wait a moment and try once more.
-        if (tries >= 1 || !NET_ERR.test(String((err && err.message) || ""))) throw err;
+        if (tries >= 1 || err.status || !NET_ERR.test(String((err && err.message) || ""))) throw err;
         await new Promise((ok) => setTimeout(ok, 1500));
       }
     }
-    ((ai.history = await n.getHistory()), aiCount(!0));
-    let i = s.response,
-      o = "";
-    try {
-      o = i.text() || "";
-    } catch {}
-    let a = (i.functionCalls && i.functionCalls()) || [];
-    (t.remove(),
-      o.trim() && addMsg("bot", o),
+    if ((aiCount(!0), t.remove(), s.stop_reason === "refusal")) {
+      // Claude declined this question: leave it out of the conversation.
+      ((ai.queued = e.filter((i) => i.type === "tool_result").concat(ai.queued)),
+        addMsg("bot", "Desculpe, daar kan ik je niet mee helpen. Probeer het anders te vragen."));
+      return;
+    }
+    ai.history = [...msgs, { role: "assistant", content: s.content || [] }];
+    let o = (s.content || [])
+        .filter((i) => i.type === "text")
+        .map((i) => i.text)
+        .join("\n\n"),
+      a = (s.content || []).filter((i) => i.type === "tool_use").map((i) => ({ id: i.id, name: i.name, args: i.input }));
+    (o.trim() && addMsg("bot", o),
       a.length
         ? showProposal(a)
         : o.trim() || addMsg("bot", "Daar heb ik geen antwoord op. Probeer het anders te vragen."));
   } catch (n) {
-    (console.error(n), t.remove(), (ai.queued = e.filter((i) => i.functionResponse).concat(ai.queued)));
-    let s = String((n && (n.message || n.code)) || "");
+    (console.error(n), t.remove(), (ai.queued = e.filter((i) => i.type === "tool_result").concat(ai.queued)));
+    let s = String((n && n.message) || ""),
+      st = n && n.status;
     addMsg(
       "bot",
       navigator.onLine
-        ? NET_ERR.test(s)
-          ? "Desculpe, de verbinding viel weg voordat ik kon antwoorden. Probeer het nog eens; blijft het, kijk dan of je goed internet hebt (wifi of 4G).\n\nTechnisch: " + s.slice(0, 400)
-          : /429|quota|RESOURCE_EXHAUSTED/i.test(s)
-          ? "Desculpe, João heeft voor nu even genoeg gepraat (gratis limiet bereikt). Probeer het later (of morgen) nog eens."
-          : /deactivated|has not been used|is disabled|SERVICE_DISABLED|API_DISABLED/i.test(s)
-            ? "João is even niet bereikbaar (AI Logic staat uit in Firebase). Laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
-            : /app.?check|attestation|recaptcha|401|403/i.test(s)
-              ? "João kon niet controleren dat dit de echte app is (App Check). Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 400)
-              : "Desculpe, er ging iets mis. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 400)
-        : "Je bent offline. De assistent werkt alleen met internet.",
+        ? st === 429
+          ? "Desculpe, het is even te druk. Probeer het over een minuutje nog eens."
+          : st === 401 || st === 403
+            ? "João kon niet controleren dat dit de echte app is. Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 300)
+            : st === 413
+              ? "Ons gesprek is te lang geworden. Herlaad de pagina om opnieuw te beginnen."
+              : NET_ERR.test(s) && !st
+                ? "Desculpe, de verbinding viel weg voordat ik kon antwoorden. Probeer het nog eens; blijft het, kijk dan of je goed internet hebt (wifi of 4G)."
+                : "Desculpe, er ging iets mis. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 300)
+        : "Je bent offline. João werkt alleen met internet.",
     );
   } finally {
     ((ai.busy = !1), ($("aiSend").disabled = !1));
@@ -1490,17 +1495,17 @@ function showProposal(r) {
   }
   ((ai.pending = { calls: r, card: n }), addMsg("bot prop-wrap", n));
 }
-function initAssistant(r) {
+function initAssistant(r, auth) {
   let e = window.AI_SETTINGS || {};
-  if (!e.recaptchaKey || /PLAK|PASTE/i.test(e.recaptchaKey)) return;
+  if (!e.recaptchaKey || /PLAK|PASTE/i.test(e.recaptchaKey) || !/^https:\/\//.test(e.workerUrl || "")) return;
   try {
     (e.appCheckDebug && (self.FIREBASE_APPCHECK_DEBUG_TOKEN = !0),
-      initializeAppCheck(r, {
+      (ai.appCheck = initializeAppCheck(r, {
         provider: new ReCaptchaEnterpriseProvider(e.recaptchaKey),
         isTokenAutoRefreshEnabled: !0,
-      }));
-    let i = getAI(r, { backend: new GoogleAIBackend() });
-    ai.model = getGenerativeModel(i, { model: e.model || "gemini-3.8-flash", tools: AI_TOOLS });
+      })),
+      (ai.auth = auth),
+      (ai.url = e.workerUrl));
   } catch (i) {
     console.error("assistant disabled", i);
     return;
@@ -1546,7 +1551,7 @@ else {
     db = getFirestore(r);
   }
   let e = getAuth(r);
-  (initAssistant(r),
+  (initAssistant(r, e),
     config.emulatorHost &&
       (connectFirestoreEmulator(db, config.emulatorHost, 8080),
       connectAuthEmulator(e, "http://" + config.emulatorHost + ":9099", { disableWarnings: !0 })));
