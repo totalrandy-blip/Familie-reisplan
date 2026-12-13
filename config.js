@@ -9,9 +9,9 @@ window.FIREBASE_CONFIG = {
   appId: "1:897901032653:web:9db19bf8385d7d7f736584"
 };
 
-// Reisassistent (Gemini via Firebase AI Logic). Laat recaptchaKey op PLAK staan om de assistent uit te zetten.
+// Reisassistent João (Claude via onze Cloudflare Worker, zie worker/joao-worker.js).
+// Uitzetten: zet recaptchaKey op "PLAK". Het model kies je in de Worker (variabele MODEL).
 window.AI_SETTINGS = {
-  // João staat uit (12 dec 2026). Terugzetten: vervang PLAK door 6LeVqkUuAAAAAODsF8NhpL5U9ntoB4fEnRfSkJG9
-  recaptchaKey: "PLAK",
-  model: "gemini-3.8-flash"
+  recaptchaKey: "6LeVqkUuAAAAAODsF8NhpL5U9ntoB4fEnRfSkJG9",
+  workerUrl: "https://joao.randolph-haaze.workers.dev"
 };
