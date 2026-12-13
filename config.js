@@ -9,7 +9,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:897901032653:web:9db19bf8385d7d7f736584"
 };
 
-// Reisassistent João (Claude via onze Cloudflare Worker, zie worker/joao-worker.js).
+// Reisassistent (nu: Tiago) João (Claude via onze Cloudflare Worker, zie worker/joao-worker.js).
 // Uitzetten: zet recaptchaKey op "PLAK". Het model kies je in de Worker (variabele MODEL).
 window.AI_SETTINGS = {
   recaptchaKey: "6LeVqkUuAAAAAODsF8NhpL5U9ntoB4fEnRfSkJG9",

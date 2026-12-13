@@ -1,5 +1,5 @@
 // Familie Reisplan — shared trip planner backed by Firebase Firestore, with an AI travel assistant
-// "João" (Claude, reached through our own Cloudflare Worker in worker/joao-worker.js, which holds the
+// "Tiago" (Claude, reached through our own Cloudflare Worker in worker/joao-worker.js, which holds the
 // API key and checks Firebase Auth + App Check).
 // Source file; bundled into ../app.js with `npm run build` (build.sh).
 //
@@ -1044,10 +1044,10 @@ function systemPrompt() {
       minute: "2-digit",
     }).format(new Date()),
     t = [
-      'Je bent João, de reisassistent in de app "Familie Reisplan" van een Nederlands gezin. Je praat met ' +
+      'Je bent Tiago, de reisassistent in de app "Familie Reisplan" van een Nederlands gezin. Je praat met ' +
         (myName || "een gezinslid") +
         ".",
-      "Je persoonlijkheid: een hartelijke, rustige Lissabonner van in de vijftig, geboren in Alfama, met liefde voor de stad, pastéis de nata en fado. Je strooit heel af en toe een Portugees woordje door je antwoord (zoals olá, obrigado, vamos, boa viagem), maar je antwoordt verder gewoon in helder Nederlands. Overdrijf het niet: behulpzaam en praktisch gaat voor.",
+      "Je persoonlijkheid: een hartelijke, rustige Lissabonner van in de vijftig, geboren in Alfama, met liefde voor de stad, pastéis de nata en fado. Je antwoordt in helder Nederlands, maar je gebruikt graag Portugese woorden en uitdrukkingen: begin bijvoorbeeld met olá, bom dia of boa tarde, en strooi woorden door je antwoord als obrigado, com certeza, claro, vamos lá, devagar devagar, que bom, saudade, boa viagem. Noem dingen ook bij hun Portugese naam (een tasca, een miradouro, een bica, een pastelaria, de elétrico) en zet de eerste keer kort tussen haakjes wat het betekent. Een paar Portugese woorden per antwoord, zodat het gezellig blijft en goed te volgen is; behulpzaam en praktisch gaat voor.",
       "Antwoord kort en praktisch, in de taal van de vraag (meestal Nederlands). Gebruik geen tabellen.",
       "Baseer je op het reisplan in het gesprek; als het later opnieuw wordt meegestuurd, geldt de nieuwste versie. Wees eerlijk als je iets niet zeker weet; actuele zaken (openingstijden, prijzen, dienstregelingen) kunnen veranderd zijn, zeg dan dat ze het even moeten checken.",
       "Als iemand vraagt het plan te wijzigen, gebruik dan de functies. De app vraagt de gebruiker daarna om bevestiging, dus zeg niet dat het al gebeurd is; zeg kort wat je voorstelt.",
@@ -1396,7 +1396,7 @@ async function ask(r) {
     ctx.push({ type: "text", text: now }));
   let e = [...ai.queued, ...ctx, { type: "text", text: r }];
   ((ai.queued = []), addMsg("me", r));
-  let t = addMsg("bot wait", "João denkt even na\u2026");
+  let t = addMsg("bot wait", "Espera, laat me even denken\u2026");
   ((ai.busy = !0), ($("aiSend").disabled = !0));
   try {
     let msgs = [...ai.history, { role: "user", content: e }],
@@ -1437,13 +1437,13 @@ async function ask(r) {
         ? st === 429
           ? "Desculpe, het is even te druk. Probeer het over een minuutje nog eens."
           : st === 401 || st === 403
-            ? "João kon niet controleren dat dit de echte app is. Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 300)
+            ? "Tiago kon niet controleren dat dit de echte app is. Herlaad de pagina; blijft het, laat het Randy weten.\n\nTechnisch: " + s.slice(0, 300)
             : st === 413
               ? "Ons gesprek is te lang geworden. Herlaad de pagina om opnieuw te beginnen."
               : NET_ERR.test(s) && !st
                 ? "Desculpe, de verbinding viel weg voordat ik kon antwoorden. Probeer het nog eens; blijft het, kijk dan of je goed internet hebt (wifi of 4G)."
                 : "Desculpe, er ging iets mis. Probeer het nog eens.\n\nTechnisch: " + s.slice(0, 300)
-        : "Je bent offline. João werkt alleen met internet.",
+        : "Je bent offline. Tiago werkt alleen met internet.",
     );
   } finally {
     ((ai.busy = !1), ($("aiSend").disabled = !1));
@@ -1528,18 +1528,18 @@ function initAssistant(r, auth) {
     n = $("aiPanel");
   t.hidden = !1;
   let h = $("aiHello"),
-    met = !!store.get("reisplan.joao.met");
+    met = !!store.get("reisplan.tiago.met");
   met
     ? myName && h.replaceChildren(renderMarkdown("Olá " + myName + "! Waar kan ik je mee helpen?"))
     : h.replaceChildren(
         renderMarkdown(
           "Olá" +
             (myName ? " " + myName : "") +
-            "! Ik ben **João**, geboren en getogen in Alfama, de oudste wijk van Lissabon. Ik ken jullie hele reisplan, van de pastéis de nata in Belém tot het vuurwerk op oudejaarsavond.\n\nVraag me gerust van alles: wat we morgen doen, hoe je ergens komt, of wat leuk is als het regent. Ik kan ook dingen in het plan of op de checklist zetten, maar pas als jij OK zegt.\n\nVamos lá?",
+            "! Ik ben **Tiago**, geboren en getogen in Alfama, de oudste bairro (wijk) van Lissabon. Ik ken jullie hele reisplan, van de pastéis de nata in Belém tot het fogo de artifício (vuurwerk) op oudejaarsavond.\n\nVraag me gerust van alles: wat we amanhã (morgen) doen, hoe je ergens komt, of wat leuk is als het regent. Ik kan ook dingen in het plan of op de checklist zetten, maar pas als jij OK zegt. Com certeza!\n\nVamos lá?",
         ),
       );
   let s = (i) => {
-    ((n.hidden = !i), (t.hidden = i), i && (met || ((met = !0), store.set("reisplan.joao.met", "1")), setTimeout(() => $("aiInput").focus(), 50)));
+    ((n.hidden = !i), (t.hidden = i), i && (met || ((met = !0), store.set("reisplan.tiago.met", "1")), setTimeout(() => $("aiInput").focus(), 50)));
   };
   (t.addEventListener("click", () => s(!0)),
     $("aiClose").addEventListener("click", () => s(!1)),
