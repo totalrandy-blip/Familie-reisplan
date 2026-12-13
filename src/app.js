@@ -1027,7 +1027,7 @@ renderTrip();
 renderDays();
 setDisabled(!0);
 var AI_DAILY_LIMIT = 60,
-  ai = { url: "", appCheck: null, auth: null, history: [], pending: null, queued: [], busy: !1 },
+  ai = { url: "", appCheck: null, auth: null, system: "", lastPlan: "", history: [], pending: null, queued: [], busy: !1 },
   dayLabel = (r) => {
     let e = parse(r);
     return DAYS[e.getUTCDay()] + " " + short(e);
@@ -1049,7 +1049,7 @@ function systemPrompt() {
         ".",
       "Je persoonlijkheid: een hartelijke, rustige Lissabonner van in de vijftig, geboren in Alfama, met liefde voor de stad, pastéis de nata en fado. Je strooit heel af en toe een Portugees woordje door je antwoord (zoals olá, obrigado, vamos, boa viagem), maar je antwoordt verder gewoon in helder Nederlands. Overdrijf het niet: behulpzaam en praktisch gaat voor.",
       "Antwoord kort en praktisch, in de taal van de vraag (meestal Nederlands). Gebruik geen tabellen.",
-      "Baseer je op het reisplan hieronder. Wees eerlijk als je iets niet zeker weet; actuele zaken (openingstijden, prijzen, dienstregelingen) kunnen veranderd zijn, zeg dan dat ze het even moeten checken.",
+      "Baseer je op het reisplan in het gesprek; als het later opnieuw wordt meegestuurd, geldt de nieuwste versie. Wees eerlijk als je iets niet zeker weet; actuele zaken (openingstijden, prijzen, dienstregelingen) kunnen veranderd zijn, zeg dan dat ze het even moeten checken.",
       "Als iemand vraagt het plan te wijzigen, gebruik dan de functies. De app vraagt de gebruiker daarna om bevestiging, dus zeg niet dat het al gebeurd is; zeg kort wat je voorstelt.",
       "Tijden altijd als HH:MM (24 uur). Datums als JJJJ-MM-DD en alleen datums van deze reis. Gebruik voor wijzigen/verwijderen precies het id tussen [ ].",
       "",
@@ -1352,7 +1352,7 @@ function resolvePending(r) {
     ));
 }
 var NET_ERR = /Load failed|Failed to fetch|NetworkError|network error|ERR_|timed? ?out/i;
-async function callClaude(messages) {
+async function callClaude(messages, system) {
   let [idToken, check] = await Promise.all([
       ai.auth.currentUser ? ai.auth.currentUser.getIdToken() : Promise.reject(new Error("niet ingelogd")),
       getToken(ai.appCheck, !1),
@@ -1364,7 +1364,7 @@ async function callClaude(messages) {
         Authorization: "Bearer " + idToken,
         "X-Firebase-AppCheck": check.token,
       },
-      body: JSON.stringify({ system: systemPrompt(), messages, tools: AI_TOOLS }),
+      body: JSON.stringify({ system, messages, tools: AI_TOOLS }),
     }),
     data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -1380,7 +1380,21 @@ async function ask(r) {
     return;
   }
   (($("aiSuggest").hidden = !0), resolvePending("declined"));
-  let e = [...ai.queued, { type: "text", text: r }];
+  // The conversation must stay append-only (Claude checks that earlier turns are unchanged), so the
+  // instructions are fixed for the whole chat, and the trip plan and current time travel inside the
+  // user's message: the plan again only when it has changed.
+  let full = systemPrompt(),
+    cut = full.indexOf("\nReis: "),
+    sys = full.slice(0, cut).trim(),
+    lines = full.slice(cut).trim().split("\n"),
+    now = lines.pop(),
+    plan = lines.join("\n").trim(),
+    ctx = [];
+  (ai.history.length || ((ai.system = sys), (ai.lastPlan = "")),
+    plan !== ai.lastPlan &&
+      ctx.push({ type: "text", text: (ai.lastPlan ? "Het reisplan is bijgewerkt. Actuele versie:\n" : "Het reisplan:\n") + plan }),
+    ctx.push({ type: "text", text: now }));
+  let e = [...ai.queued, ...ctx, { type: "text", text: r }];
   ((ai.queued = []), addMsg("me", r));
   let t = addMsg("bot wait", "João denkt even na\u2026");
   ((ai.busy = !0), ($("aiSend").disabled = !0));
@@ -1389,7 +1403,7 @@ async function ask(r) {
       s;
     for (let tries = 0; ; tries++) {
       try {
-        s = await callClaude(msgs);
+        s = await callClaude(msgs, ai.system);
         break;
       } catch (err) {
         // Network hiccup (e.g. Safari "Load failed"): wait a moment and try once more.
@@ -1403,7 +1417,7 @@ async function ask(r) {
         addMsg("bot", "Desculpe, daar kan ik je niet mee helpen. Probeer het anders te vragen."));
       return;
     }
-    ai.history = [...msgs, { role: "assistant", content: s.content || [] }];
+    ((ai.history = [...msgs, { role: "assistant", content: s.content || [] }]), (ai.lastPlan = plan));
     let o = (s.content || [])
         .filter((i) => i.type === "text")
         .map((i) => i.text)

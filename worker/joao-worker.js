@@ -71,6 +71,9 @@ export default {
       messages,
       tools: cleanTools,
       output_config: { effort: "low" },     // chat: short, practical answers
+      // Safety net: the app keeps the chat append-only, but if an earlier turn ever differs, drop
+      // Claude's outdated reasoning from that point instead of failing the request.
+      thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
       cache_control: { type: "ephemeral" }, // re-use the (large) trip plan between questions
       fallbacks: "default",                 // if Claude declines, retry on Anthropic's recommended model
     };
@@ -83,7 +86,7 @@ export default {
           "content-type": "application/json",
           "x-api-key": env.ANTHROPIC_API_KEY,
           "anthropic-version": "2026-10-21",
-          "anthropic-beta": "server-side-fallback-2026-07-01",
+          "anthropic-beta": "server-side-fallback-2026-07-01,thinking-binding-controls-2026-08-01",
         },
         body: JSON.stringify(claudeRequest),
       });
