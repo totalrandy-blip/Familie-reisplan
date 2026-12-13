@@ -377,11 +377,12 @@ function renderItems(r) {
           track(updateDoc(dayRef(r), { ["items." + l.id]: deleteField() })),
         );
       n && (_.disabled = !0);
-      let b = el("span", { class: "stamp" });
+      let b = el("span", { class: "stamp" }),
+        rt = el("div", { class: "route-row" });
       ((d.value = l.time || ""),
         (p.value = l.text || ""),
-        (e.els[l.id] = { t: d, tx: p, st: b }),
-        e.list.append(el("div", { class: "item" }, d, p, _, b)));
+        (e.els[l.id] = { t: d, tx: p, st: b, rt }),
+        e.list.append(el("div", { class: "item" }, d, p, _, rt, b)));
     }
     if (
       (e.list.append(
@@ -428,6 +429,7 @@ function renderItems(r) {
       (i !== a.t && !pendingWrites.has("i:" + r + ":" + o.id + ":time") && (a.t.value = o.time || ""),
       i !== a.tx && !pendingWrites.has("i:" + r + ":" + o.id + ":text") && (a.tx.value = o.text || ""),
       autosize(a.tx),
+      updRoute(a, r, o),
       setStamp(a.st, o.at ? { at: o.at, by: o.by } : null));
   }
   if (focusNext) {
@@ -557,6 +559,61 @@ function mapQuery(r) {
   let e = state.days[r] || {},
     t = (state.info && state.info.dest) || "";
   return [e.title, t].filter(Boolean).join(", ") || t;
+}
+var inCity = (p) => (/lisbo|lissab|sintra|cascais|almada/i.test(p) ? p : p + ", Lisboa"),
+  routeUrl = (place) => {
+    let stay = ((state.info && state.info.stay) || "").trim();
+    return (
+      "https://www.google.com/maps/dir/?api=1" +
+      (stay ? "&origin=" + encodeURIComponent(inCity(stay)) : "") +
+      "&destination=" +
+      encodeURIComponent(inCity(place))
+    );
+  };
+function editPlace(r, id) {
+  let it = ((state.days[r] || {}).items || {})[id] || {},
+    v = prompt(
+      "Welke plek hoort bij deze activiteit? Bijvoorbeeld: Pastéis de Belém. Laat leeg om de route weg te halen.",
+      it.place || "",
+    );
+  v !== null &&
+    track(
+      setDoc(
+        dayRef(r),
+        { items: { [id]: { place: v.trim().slice(0, 120), at: serverTimestamp(), by: me() } } },
+        { merge: !0 },
+      ),
+    );
+}
+function updRoute(a, r, o) {
+  let place = (o.place || "").trim();
+  if (a.place === place && a.stay === ((state.info && state.info.stay) || "")) return;
+  ((a.place = place), (a.stay = (state.info && state.info.stay) || ""));
+  let btn = el(
+    "button",
+    { type: "button", class: "route-set", disabled: !db, onclick: () => editPlace(r, o.id) },
+    place ? "wijzig" : "+ plek",
+  );
+  a.rt.replaceChildren(
+    ...(place
+      ? [
+          el(
+            "a",
+            {
+              class: "route",
+              href: routeUrl(place),
+              target: "_blank",
+              rel: "noopener",
+              title: "Route vanaf het hotel naar " + place,
+              "aria-label": "Route vanaf het hotel naar " + place,
+            },
+            icon("M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"),
+            el("span", null, place),
+          ),
+        ]
+      : []),
+    btn,
+  );
 }
 var mapsUrl = (r, e) =>
     "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((e || "").trim() || mapQuery(r)),
@@ -1083,7 +1140,15 @@ function systemPrompt() {
     );
     for (let a of sortedItems(i))
       (a.text || a.time || "").trim() &&
-        t.push("  [" + a.id + "] " + ((a.time || "").trim() || "--:--") + " " + (a.text || "").trim());
+        t.push(
+          "  [" +
+            a.id +
+            "] " +
+            ((a.time || "").trim() || "--:--") +
+            " " +
+            (a.text || "").trim() +
+            ((a.place || "").trim() ? " \xB7 plek: " + a.place.trim() : ""),
+        );
   }),
     t.push("", "WENSENLIJST:"));
   for (let n of state.ideas) {
@@ -1121,6 +1186,7 @@ var tool = (name, description, properties, required) => ({
         date: str("Datum JJJJ-MM-DD, een dag van de reis"),
         time: str("Tijd HH:MM, of leeg als er geen tijd is"),
         text: str("Omschrijving van de activiteit"),
+        place: str("Naam van de plek voor de routeknop in Google Maps, bijv. 'Pastéis de Belém' (leeg laten als er geen duidelijke plek is)"),
       },
       ["date", "text"],
     ),
@@ -1132,6 +1198,7 @@ var tool = (name, description, properties, required) => ({
         id: str("Het id van de activiteit, zoals tussen [ ] in het plan"),
         time: str("Nieuwe tijd HH:MM"),
         text: str("Nieuwe tekst"),
+        place: str("Plek voor de routeknop in Google Maps; lege tekst haalt de route weg"),
       },
       ["date", "id"],
     ),
@@ -1198,6 +1265,7 @@ function planCall(r) {
                         order: nextOrder(e.date),
                         time: s(e.time, 12),
                         text: s(e.text, 300),
+                        place: s(e.place, 120),
                         at: serverTimestamp(),
                         by: aiAuthor(),
                       },
@@ -1214,6 +1282,7 @@ function planCall(r) {
       return (
         e.time != null && (i.time = s(e.time, 12)),
         e.text != null && s(e.text, 300) && (i.text = s(e.text, 300)),
+        e.place != null && (i.place = s(e.place, 120)),
         Object.keys(i).length
           ? {
               label:
@@ -1222,7 +1291,8 @@ function planCall(r) {
                 " \xB7 " +
                 ((i.time ?? n.time) || "--:--") +
                 " " +
-                (i.text ?? n.text),
+                (i.text ?? n.text) +
+                (i.place != null ? (i.place ? " \xB7 plek: " + i.place : " \xB7 route weg") : ""),
               apply: () =>
                 setDoc(
                   dayRef(e.date),
