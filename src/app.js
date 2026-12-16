@@ -491,8 +491,9 @@ function renderDays() {
             ((p.href = mapsUrl(l, O.target.value)), saveDayField(l, "map", O.target.value.slice(0, 120)));
           },
         }),
-        b = el("div", { class: "items" });
-      ((dayEls[l] = { title: h, titleSt: d, mapq: _, mapLink: p, list: b, order: null, els: {} }),
+        b = el("div", { class: "items" }),
+        dr = el("div", { class: "route-row day-route" });
+      ((dayEls[l] = { title: h, titleSt: d, mapq: _, mapLink: p, dayRoute: dr, list: b, order: null, els: {} }),
         e.append(
           el(
             "article",
@@ -523,6 +524,7 @@ function renderDays() {
                 { class: "day-top" },
                 el("div", { class: "field" }, h, d),
                 el("div", { class: "maprow" }, _, p),
+                dr,
               ),
               b,
             ),
@@ -540,6 +542,7 @@ function renderDays() {
       n !== o.mapq && !pendingWrites.has("d:" + s + ":map") && (o.mapq.value = i.map || ""),
       (o.mapq.placeholder = mapQuery(s)),
       (o.mapLink.href = mapsUrl(s, o.mapq.value)),
+      updDayRoute(o, s),
       renderItems(s));
   }
   renderWeek(r);
@@ -585,6 +588,40 @@ function editPlace(r, id) {
       ),
     );
 }
+var MAPS_LINK = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)\//i;
+function editDayRoute(r) {
+  let v = prompt(
+    "Plak hier een Google Maps-link met de route van deze dag (begint met https://maps.app.goo.gl/ of https://www.google.com/maps/). Laat leeg om de link weg te halen.",
+    (state.days[r] || {}).routeUrl || "",
+  );
+  if (v === null) return;
+  if (((v = v.trim()), v && !MAPS_LINK.test(v))) {
+    alert("Dat lijkt geen Google Maps-link. Kopieer de link via Delen in Google Maps.");
+    return;
+  }
+  track(
+    setDoc(dayRef(r), { routeUrl: v.slice(0, 300), meta: { routeUrl: { at: serverTimestamp(), by: me() } } }, { merge: !0 }),
+  );
+}
+function updDayRoute(o, r) {
+  let u = ((state.days[r] || {}).routeUrl || "").trim();
+  if (o.routeShown === u) return;
+  ((o.routeShown = u),
+    o.dayRoute.replaceChildren(
+      ...(u && MAPS_LINK.test(u)
+        ? [
+            el(
+              "a",
+              { class: "route", href: u, target: "_blank", rel: "noopener", title: "Open de route van deze dag in Google Maps" },
+              icon(ICON_ROUTE),
+              el("span", null, "Route van de dag"),
+            ),
+          ]
+        : []),
+      el("button", { type: "button", class: "route-set", disabled: !db, onclick: () => editDayRoute(r) }, u ? "wijzig" : "+ routelink"),
+    ));
+}
+var ICON_ROUTE = "M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a4 4 0 0 1 4-4h2M18 9v6a4 4 0 0 1-4 4h-2";
 function updRoute(a, r, o) {
   let place = (o.place || "").trim();
   if (a.place === place && a.stay === ((state.info && state.info.stay) || "")) return;
